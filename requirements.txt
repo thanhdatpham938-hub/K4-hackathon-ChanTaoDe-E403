@@ -1,0 +1,26 @@
+# ==========================================
+# CHATBOT AGENT KUTE — Dependencies
+# ==========================================
+
+# Discord Bot
+discord.py>=2.3.0
+
+# Google Gemini AI (SDK mới)
+google-genai>=1.0.0
+
+# Google Gemini AI (legacy — giữ để tương thích)
+google-generativeai>=0.8.0
+
+# RAG - Vector Database
+chromadb>=0.5.0
+
+# RAG - Document Loading
+pypdf>=4.0.0
+python-docx>=1.0.0
+
+# Environment Variables
+python-dotenv>=1.0.0
+
+# Testing
+pytest>=8.0.0
+pytest-asyncio>=0.23.0
