@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   Bell,
   Calendar,
@@ -24,6 +24,10 @@ import {
   channelTopics,
   memberGroups,
 } from "@/components/discord/data";
+import { askAgent } from "@/lib/agent-api";
+import { generalChatStore } from "@/lib/general-chat-store";
+
+const AI_MENTION = "@AI Agent";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -46,77 +50,6 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-type Msg = {
-  id: number;
-  author: string;
-  color: string;
-  avatar: string;
-  time: string;
-  bot?: boolean;
-  lines?: string[];
-  reactions?: { emoji: string; count: number }[];
-  file?: { name: string; size: string };
-  mentionsChannel?: boolean;
-  summary?: boolean;
-};
-
-const baseMessages: Msg[] = [
-  {
-    id: 1,
-    author: "MinhDev",
-    color: "text-dc-name-purple",
-    avatar: "oklch(0.5 0.16 290)",
-    time: "Hôm nay lúc 09:15",
-    lines: [
-      "Chào mọi người! 👋",
-      "Hôm nay chúng ta có cuộc họp sprint lúc 10:00 AM nhé.",
-      "Mọi người chuẩn bị báo cáo tiến độ giúp mình nhé.",
-    ],
-    reactions: [
-      { emoji: "👍", count: 6 },
-      { emoji: "✅", count: 3 },
-    ],
-  },
-  {
-    id: 2,
-    author: "LinhDesign",
-    color: "text-dc-name-green",
-    avatar: "oklch(0.55 0.15 160)",
-    time: "Hôm nay lúc 09:17",
-    lines: ["Mình đã upload file thiết kế mới nhất lên kênh #tài-liệu nha mọi người."],
-    file: { name: "UI_Design_v2.fig", size: "12.4 MB" },
-  },
-  {
-    id: 3,
-    author: "TrungPM",
-    color: "text-dc-name-orange",
-    avatar: "oklch(0.55 0.14 40)",
-    time: "Hôm nay lúc 09:22",
-    lines: ["Mình đã cập nhật tiến độ ở kênh #dự-án-alpha rồi nhé."],
-    reactions: [
-      { emoji: "👍", count: 2 },
-      { emoji: "🎉", count: 1 },
-    ],
-  },
-  {
-    id: 4,
-    author: "AI Agent",
-    color: "text-dc-name-blue",
-    avatar: "oklch(0.5 0.12 250)",
-    time: "Hôm nay lúc 09:30",
-    bot: true,
-    summary: true,
-  },
-  {
-    id: 5,
-    author: "DatPham",
-    color: "text-dc-name-purple",
-    avatar: "oklch(0.5 0.13 320)",
-    time: "Hôm nay lúc 09:35",
-    lines: ["Ok, cảm ơn mọi người! 💪"],
-  },
-];
-
 const allMembers = memberGroups.flatMap((g) =>
   g.members.map((m) => ({ ...m, group: g.title })),
 );
@@ -138,12 +71,21 @@ function renderLine(line: string) {
 
 function Index() {
   const activeChannel = "general";
-  const [messages, setMessages] = useState<Msg[]>(baseMessages);
+  const messages = useSyncExternalStore(
+    generalChatStore.subscribe,
+    generalChatStore.getItems,
+    generalChatStore.getItems,
+  );
   const [draft, setDraft] = useState("");
+  const [aiTyping, setAiTyping] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [mentionQuery, setMentionQuery] = useState<string | null>(null);
   const [mentionIndex, setMentionIndex] = useState(0);
+
+  useEffect(() => {
+    generalChatStore.hydrate();
+  }, []);
 
   const mentionMatches =
     mentionQuery === null
@@ -197,24 +139,50 @@ function Index() {
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+  }, [messages, aiTyping]);
 
   const send = () => {
     const text = draft.trim();
     if (!text) return;
-    setMessages((m) => [
-      ...m,
-      {
-        id: Date.now(),
-        author: "DatPham",
-        color: "text-dc-name-purple",
-        avatar: "oklch(0.5 0.13 320)",
-        time: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }),
-        lines: [text],
-      },
-    ]);
+    generalChatStore.addItem({
+      id: Date.now(),
+      author: "DatPham",
+      color: "text-dc-name-purple",
+      avatar: "oklch(0.5 0.13 320)",
+      time: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }),
+      lines: [text],
+    });
     setDraft("");
     setMentionQuery(null);
+
+    if (text.toLowerCase().includes(AI_MENTION.toLowerCase())) {
+      const question = text.replace(new RegExp(AI_MENTION, "gi"), "").trim();
+      setAiTyping(true);
+      askAgent(question || text)
+        .then((res) => {
+          generalChatStore.addItem({
+            id: Date.now() + 1,
+            author: "AI Agent",
+            color: "text-dc-name-blue",
+            avatar: "oklch(0.5 0.12 250)",
+            time: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }),
+            bot: true,
+            lines: [res.answer],
+          });
+        })
+        .catch(() => {
+          generalChatStore.addItem({
+            id: Date.now() + 1,
+            author: "AI Agent",
+            color: "text-dc-name-blue",
+            avatar: "oklch(0.5 0.12 250)",
+            time: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }),
+            bot: true,
+            lines: ["Xin lỗi, mình không kết nối được với AI Agent lúc này."],
+          });
+        })
+        .finally(() => setAiTyping(false));
+    }
   };
 
   return (
@@ -298,6 +266,13 @@ function Index() {
               </div>
             </article>
           ))}
+
+          {aiTyping && (
+            <div className="flex items-center gap-3 text-sm text-dc-muted">
+              <Avatar name="AI Agent" color="oklch(0.5 0.12 250)" size={24} bot />
+              AI Agent đang soạn tin…
+            </div>
+          )}
 
           <div className="relative py-1">
             <div className="h-px w-full bg-dc-red" />

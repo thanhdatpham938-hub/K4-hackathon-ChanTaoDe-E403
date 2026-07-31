@@ -12,4 +12,13 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  vite: {
+    server: {
+      // Forward AI Agent calls to the Python FastAPI backend (api/server.py) so the
+      // browser never needs CORS — everything looks same-origin during `vite dev`.
+      proxy: {
+        "/api": { target: "http://localhost:8000", changeOrigin: true },
+      },
+    },
+  },
 });

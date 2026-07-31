@@ -173,5 +173,62 @@ export const channelTopics: Record<string, string> = {
 export const channelRoutes: Record<string, string> = {
   general: "/",
   "thong-bao-chung": "/thong-bao-chung",
+  "tai-lieu": "/tai-lieu",
   "ai-agent": "/ai-agent",
 };
+
+export type ChannelItem = {
+  id: number;
+  author: string;
+  color: string;
+  avatar: string;
+  time: string;
+  title: string;
+  body: string;
+  pinned?: boolean;
+  everyone?: boolean;
+};
+
+export const announcementSeed: ChannelItem[] = [
+  {
+    id: 1,
+    author: "TrungPM",
+    color: "text-dc-name-orange",
+    avatar: "oklch(0.55 0.14 40)",
+    time: "Hôm qua lúc 17:40",
+    title: "📌 Lịch nghỉ lễ tháng này",
+    body: "Team sẽ nghỉ 2 ngày cuối tuần tới. Mọi task deadline vui lòng hoàn tất trước thứ Sáu.",
+    pinned: true,
+    everyone: true,
+  },
+  {
+    id: 2,
+    author: "MinhDev",
+    color: "text-dc-name-purple",
+    avatar: "oklch(0.5 0.16 290)",
+    time: "Hôm nay lúc 08:05",
+    title: "🚀 Release v2.1 lên staging",
+    body: "Bản build mới đã lên staging, mọi người test giúp phần đăng nhập và thanh toán nhé.",
+  },
+];
+
+export const documentSeed: ChannelItem[] = [
+  {
+    id: 1,
+    author: "MaiWriter",
+    color: "text-dc-name-orange",
+    avatar: "oklch(0.58 0.14 20)",
+    time: "3 ngày trước",
+    title: "📄 Hướng dẫn nộp bài",
+    body: "Bước 1: Đăng nhập hệ thống nộp bài.\nBước 2: Chọn dự án Alpha.\nBước 3: Tải file lên và bấm Nộp bài trước 23:59 ngày hạn chót.",
+  },
+  {
+    id: 2,
+    author: "TrungPM",
+    color: "text-dc-name-orange",
+    avatar: "oklch(0.55 0.14 40)",
+    time: "1 tuần trước",
+    title: "📋 Quy định dự án Alpha",
+    body: "Mọi thay đổi scope phải được duyệt qua kênh #thảo-luận-chung trước khi merge. Code review bắt buộc có ít nhất 1 approve.",
+  },
+];

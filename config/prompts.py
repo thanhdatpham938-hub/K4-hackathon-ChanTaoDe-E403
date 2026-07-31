@@ -84,8 +84,8 @@ Chỉ trả lời đúng 1 từ: SEARCH hoặc DOCUMENT hoặc UNKNOWN
 FALLBACK_MESSAGE = (
     "Mình chưa có thông tin về vấn đề này. 😅\n"
     "Bạn có thể liên hệ trực tiếp với:\n"
-    "📞 Hotline hỗ trợ\n"
-    "📧 Email hỗ trợ\n"
+    "📞 Hotline hỗ trợ: chưa có\n"
+    "📧 Email hỗ trợ: test@gmail.com\n"
     "💬 Hoặc tag @Admin để được hỗ trợ nhé!"
 )
 

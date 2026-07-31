@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AiAgentRouteImport } from './routes/ai-agent'
+import { Route as TaiLieuRouteImport } from './routes/tai-lieu'
 import { Route as ThongBaoChungRouteImport } from './routes/thong-bao-chung'
 
 const IndexRoute = IndexRouteImport.update({
@@ -23,6 +24,11 @@ const AiAgentRoute = AiAgentRouteImport.update({
   path: '/ai-agent',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TaiLieuRoute = TaiLieuRouteImport.update({
+  id: '/tai-lieu',
+  path: '/tai-lieu',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ThongBaoChungRoute = ThongBaoChungRouteImport.update({
   id: '/thong-bao-chung',
   path: '/thong-bao-chung',
@@ -32,30 +38,34 @@ const ThongBaoChungRoute = ThongBaoChungRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/ai-agent': typeof AiAgentRoute
+  '/tai-lieu': typeof TaiLieuRoute
   '/thong-bao-chung': typeof ThongBaoChungRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/ai-agent': typeof AiAgentRoute
+  '/tai-lieu': typeof TaiLieuRoute
   '/thong-bao-chung': typeof ThongBaoChungRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/ai-agent': typeof AiAgentRoute
+  '/tai-lieu': typeof TaiLieuRoute
   '/thong-bao-chung': typeof ThongBaoChungRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/ai-agent' | '/thong-bao-chung'
+  fullPaths: '/' | '/ai-agent' | '/tai-lieu' | '/thong-bao-chung'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/ai-agent' | '/thong-bao-chung'
-  id: '__root__' | '/' | '/ai-agent' | '/thong-bao-chung'
+  to: '/' | '/ai-agent' | '/tai-lieu' | '/thong-bao-chung'
+  id: '__root__' | '/' | '/ai-agent' | '/tai-lieu' | '/thong-bao-chung'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AiAgentRoute: typeof AiAgentRoute
+  TaiLieuRoute: typeof TaiLieuRoute
   ThongBaoChungRoute: typeof ThongBaoChungRoute
 }
 
@@ -75,6 +85,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AiAgentRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tai-lieu': {
+      id: '/tai-lieu'
+      path: '/tai-lieu'
+      fullPath: '/tai-lieu'
+      preLoaderRoute: typeof TaiLieuRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/thong-bao-chung': {
       id: '/thong-bao-chung'
       path: '/thong-bao-chung'
@@ -88,6 +105,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AiAgentRoute: AiAgentRoute,
+  TaiLieuRoute: TaiLieuRoute,
   ThongBaoChungRoute: ThongBaoChungRoute,
 }
 export const routeTree = rootRouteImport

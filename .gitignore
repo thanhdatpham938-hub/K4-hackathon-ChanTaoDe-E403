@@ -21,6 +21,10 @@ venv/
 
 # Data
 data/chroma_db/
+# Kho tin nhắn Discord — chứa nội dung tin nhắn thật, không commit
+data/messages.db
+data/messages.db-wal
+data/messages.db-shm
 
 # Logs
 logs/

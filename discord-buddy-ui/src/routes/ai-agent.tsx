@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   Bell,
   Bot,
@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import { Avatar } from "@/components/discord/Avatar";
 import { DiscordShell } from "@/components/discord/Shell";
+import { askAgent } from "@/lib/agent-api";
+import { aiAgentStore } from "@/lib/ai-agent-store";
 
 export const Route = createFileRoute("/ai-agent")({
   head: () => ({
@@ -37,8 +39,6 @@ export const Route = createFileRoute("/ai-agent")({
   component: AiAgentPage,
 });
 
-type Turn = { id: number; role: "user" | "bot"; time: string; text: string };
-
 const quickCommands = [
   { cmd: "/summary", label: "Tóm tắt hoạt động hôm nay" },
   { cmd: "/tasks", label: "Danh sách task đang mở" },
@@ -49,34 +49,16 @@ const quickCommands = [
 const now = () =>
   `Hôm nay lúc ${new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}`;
 
-const seed: Turn[] = [
-  {
-    id: 1,
-    role: "bot",
-    time: "Hôm nay lúc 08:00",
-    text: "Xin chào DatPham 👋 Đây là kênh riêng giữa bạn và AI Agent. Gõ lệnh hoặc hỏi bất cứ điều gì về dự án nhé.",
-  },
-];
-
-function reply(input: string) {
-  const t = input.toLowerCase();
-  if (t.startsWith("/summary"))
-    return "📣 Tổng hợp hôm nay:\n• Họp sprint 10:00 AM\n• LinhDesign upload UI_Design_v2.fig\n• TrungPM cập nhật tiến độ dự án Alpha";
-  if (t.startsWith("/tasks"))
-    return "✅ Task đang mở:\n1. Fix bug đăng nhập (KienDev)\n2. Hoàn thiện màn thanh toán (MinhDev)\n3. Viết tài liệu API (MaiWriter)";
-  if (t.startsWith("/standup"))
-    return "📝 Bản nháp standup:\n• Hôm qua: hoàn tất review UI v2\n• Hôm nay: ghép API thanh toán\n• Vướng mắc: chờ key sandbox";
-  if (t.startsWith("/remind"))
-    return "⏰ Đã đặt nhắc: họp sprint lúc 10:00 AM, mình sẽ ping bạn trước 10 phút.";
-  return `Mình đã ghi nhận: “${input}”. Đây là bản mô phỏng nên câu trả lời chỉ mang tính minh hoạ — bạn thử các lệnh /summary, /tasks, /standup, /remind nhé.`;
-}
-
 function AiAgentPage() {
-  const [turns, setTurns] = useState<Turn[]>(seed);
+  const turns = useSyncExternalStore(aiAgentStore.subscribe, aiAgentStore.getItems, aiAgentStore.getItems);
   const [draft, setDraft] = useState("");
   const [typing, setTyping] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    aiAgentStore.hydrate();
+  }, []);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -85,14 +67,29 @@ function AiAgentPage() {
   const send = (value?: string) => {
     const text = (value ?? draft).trim();
     if (!text) return;
-    setTurns((t) => [...t, { id: Date.now(), role: "user", time: now(), text }]);
+    aiAgentStore.addItem({ id: Date.now(), role: "user", time: now(), text });
     setDraft("");
     setTyping(true);
     inputRef.current?.focus();
-    setTimeout(() => {
-      setTyping(false);
-      setTurns((t) => [...t, { id: Date.now() + 1, role: "bot", time: now(), text: reply(text) }]);
-    }, 700);
+    askAgent(text)
+      .then((res) => {
+        aiAgentStore.addItem({
+          id: Date.now() + 1,
+          role: "bot",
+          time: now(),
+          text: res.answer,
+          sources: res.sources,
+        });
+      })
+      .catch(() => {
+        aiAgentStore.addItem({
+          id: Date.now() + 1,
+          role: "bot",
+          time: now(),
+          text: "Xin lỗi, mình không kết nối được với AI Agent lúc này. Kiểm tra lại backend (api/server.py) nhé.",
+        });
+      })
+      .finally(() => setTyping(false));
   };
 
   return (
@@ -154,6 +151,9 @@ function AiAgentPage() {
                     <span className="text-xs text-dc-dim">{t.time}</span>
                   </div>
                   <p className="whitespace-pre-wrap text-[15px] leading-[22px]">{t.text}</p>
+                  {t.sources && t.sources.length > 0 && (
+                    <p className="mt-1 text-xs text-dc-dim">Nguồn: {t.sources.join(" · ")}</p>
+                  )}
                 </div>
               </article>
             ))}
@@ -172,7 +172,7 @@ function AiAgentPage() {
             {quickCommands.map((q) => (
               <button
                 key={q.cmd}
-                onClick={() => send(q.cmd)}
+                onClick={() => send(q.label)}
                 className="flex items-center gap-1.5 rounded-full border border-dc-header-border bg-dc-embed px-3 py-1 text-xs text-dc-muted hover:border-dc-link hover:text-dc-text"
               >
                 <Sparkle className="h-3.5 w-3.5 text-dc-link" />

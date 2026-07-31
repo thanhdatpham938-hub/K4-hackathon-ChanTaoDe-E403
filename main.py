@@ -13,7 +13,7 @@ from google import genai
 from config.settings import DISCORD_TOKEN, GEMINI_API_KEY, GEMINI_MODEL, CHROMA_DB_PATH, validate_config
 from config.prompts import BOT_PERSONA
 from bot.client import create_bot
-from bot.handlers import set_agent_controller
+from bot.handlers import set_agent_controller, set_message_indexer
 from agent.controller import AgentController
 from agent.router import QuestionRouter
 from agent.validator import ResponseValidator
@@ -22,9 +22,11 @@ from guardrails.output_filter import OutputFilter
 from rag.loader import DocumentLoader
 from rag.chunker import TextChunker
 from rag.embeddings import EmbeddingManager
+from rag.message_indexer import MessageIndexer
 from rag.vector_store import VectorStore
-from tools.search_tool import SearchTool
 from tools.document_tool import DocumentTool
+from tools.keyword_search_tool import KeywordSearchTool
+from tools.message_search_tool import MessageSearchTool
 from utils.logger import setup_logger
 
 logger = setup_logger(__name__)
@@ -71,12 +73,17 @@ def build_rag_pipeline() -> tuple[VectorStore, EmbeddingManager]:
     return vector_store, embedding_manager
 
 
-def build_agent(bot, vector_store: VectorStore, embedding_manager: EmbeddingManager) -> AgentController:
+def build_agent(
+    message_indexer: MessageIndexer,
+    vector_store: VectorStore,
+    embedding_manager: EmbeddingManager,
+) -> AgentController:
     """
     Khởi tạo Agent Controller với tất cả components.
 
     Args:
-        vector_store: VectorStore đã được populate.
+        message_indexer: Kho tin nhắn Discord (SQLite + ChromaDB).
+        vector_store: VectorStore tài liệu đã được populate.
         embedding_manager: EmbeddingManager dùng chung.
 
     Returns:
@@ -92,10 +99,14 @@ def build_agent(bot, vector_store: VectorStore, embedding_manager: EmbeddingMana
         system_instruction=BOT_PERSONA,
     )
 
-    # Khởi tạo tools — dùng chung embedding_manager để tránh tạo lại nhiều lần
+    # SEARCH: semantic search trên kho tin nhắn Discord (thay cho SearchTool cũ
+    # vốn quét thẳng lịch sử Discord mỗi lần hỏi).
+    # DOCUMENT: giữ nguyên RAG trên file trong data/documents/.
+    # TOOL_SEARCH: tìm từ khoá trên MỌI kênh, kể cả kênh không chính thức.
     tools = {
-        "SEARCH": SearchTool(bot=bot),
+        "SEARCH": MessageSearchTool(message_indexer),
         "DOCUMENT": DocumentTool(vector_store=vector_store, embedding_manager=embedding_manager),
+        "TOOL_SEARCH": KeywordSearchTool(message_indexer),
     }
 
     # Khởi tạo router, validator, guardrails
@@ -124,19 +135,23 @@ def main():
     # Kiểm tra cấu hình
     validate_config()
 
-    # 1. Khởi tạo bot trước để SearchTool có thể đọc lịch sử Discord.
+    # 1. Khởi tạo bot
     bot = create_bot()
 
-    # 2. Xây dựng RAG pipeline (vẫn dùng cho DocumentTool)
+    # 2. Xây dựng RAG pipeline cho tài liệu (vẫn dùng cho DocumentTool)
     vector_store, embedding_manager = build_rag_pipeline()
 
-    # 3. Khởi tạo Agent Controller
-    agent = build_agent(bot, vector_store, embedding_manager)
+    # 3. Kho tin nhắn Discord — bot là nguồn nạp tin duy nhất, web API đọc chung.
+    message_indexer = MessageIndexer(embedding_manager=embedding_manager)
 
-    # 4. Inject agent vào bot handlers
+    # 4. Khởi tạo Agent Controller
+    agent = build_agent(message_indexer, vector_store, embedding_manager)
+
+    # 5. Inject vào bot handlers
     set_agent_controller(agent)
+    set_message_indexer(message_indexer)
 
-    # 5. Chạy Discord Bot
+    # 6. Chạy Discord Bot
     logger.info("🤖 Discord Bot đang khởi động...")
     bot.run(DISCORD_TOKEN)
 

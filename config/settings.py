@@ -25,6 +25,9 @@ BOT_PREFIX: str = "!"
 # ==========================================
 GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
 GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+# Model tạo embedding. Lưu ý: text-embedding-004 đã bị gỡ khỏi API (trả 404),
+# gemini-embedding-001 là bản thay thế hiện hành.
+EMBEDDING_MODEL: str = os.getenv("EMBEDDING_MODEL", "gemini-embedding-001")
 
 # ==========================================
 # RAG Configuration
@@ -38,6 +41,33 @@ TOP_K_RESULTS: int = int(os.getenv("TOP_K_RESULTS", "5"))
 # quyền xem; các giới hạn này giúp tránh quét quá nhiều và gặp rate limit.
 DISCORD_SEARCH_MAX_CHANNELS: int = int(os.getenv("DISCORD_SEARCH_MAX_CHANNELS", "30"))
 DISCORD_SEARCH_MESSAGES_PER_CHANNEL: int = int(os.getenv("DISCORD_SEARCH_MESSAGES_PER_CHANNEL", "100"))
+
+# ==========================================
+# Message Store — kho tin nhắn Discord
+# ==========================================
+# SQLite lưu MỌI tin nhắn (nguồn cho /tool_search); ChromaDB chỉ lưu tin đã lọc
+# là "đáng giá" (nguồn cho semantic search). Bot ghi, web API đọc — cả hai trỏ
+# vào cùng đường dẫn này.
+MESSAGE_DB_PATH: str = os.getenv("MESSAGE_DB_PATH", "data/messages.db")
+MESSAGE_COLLECTION_NAME: str = os.getenv("MESSAGE_COLLECTION_NAME", "discord_messages")
+
+# Tin ngắn hơn ngưỡng này coi như không đáng embed (chào hỏi, "ok", "đã xem"...).
+MIN_EMBED_LENGTH: int = int(os.getenv("MIN_EMBED_LENGTH", "25"))
+
+# Chỉ tin ở các kênh này được embed mặc định. Kênh khác vẫn lưu vào SQLite
+# nhưng chỉ tìm được khi người dùng gọi tường minh /tool_search.
+OFFICIAL_CHANNELS: list[str] = [
+    name.strip().lstrip("#").lower()
+    for name in os.getenv("OFFICIAL_CHANNELS", "thong-bao-chinh-thuc,tin-tuc-ai").split(",")
+    if name.strip()
+]
+
+# Tin có tag này thì embed dù nằm ở kênh nào.
+EMBED_TAGS: list[str] = [
+    tag.strip().lower()
+    for tag in os.getenv("EMBED_TAGS", "[thông báo],[update]").split(",")
+    if tag.strip()
+]
 
 # ==========================================
 # Agent Configuration

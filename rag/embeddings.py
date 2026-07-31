@@ -3,13 +3,13 @@ Embeddings module — dùng google-genai SDK mới.
 """
 from google import genai
 from utils.logger import setup_logger
-from config.settings import GEMINI_API_KEY
+from config.settings import EMBEDDING_MODEL, GEMINI_API_KEY
 
 logger = setup_logger(__name__)
 
 # Khởi tạo client một lần duy nhất (module-level)
 _client = genai.Client(api_key=GEMINI_API_KEY)
-_EMBEDDING_MODEL = "text-embedding-004"
+_EMBEDDING_MODEL = EMBEDDING_MODEL
 
 
 class EmbeddingManager:

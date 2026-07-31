@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   Bell,
   HelpCircle,
@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { Avatar } from "@/components/discord/Avatar";
 import { DiscordShell, MemberList } from "@/components/discord/Shell";
+import { announcementsStore } from "@/lib/announcements-store";
 
 export const Route = createFileRoute("/thong-bao-chung")({
   head: () => ({
@@ -37,48 +38,21 @@ export const Route = createFileRoute("/thong-bao-chung")({
   component: AnnouncementsPage,
 });
 
-type Announcement = {
-  id: number;
-  author: string;
-  color: string;
-  avatar: string;
-  time: string;
-  title: string;
-  body: string;
-  pinned?: boolean;
-  everyone?: boolean;
-};
-
-const seed: Announcement[] = [
-  {
-    id: 1,
-    author: "TrungPM",
-    color: "text-dc-name-orange",
-    avatar: "oklch(0.55 0.14 40)",
-    time: "Hôm qua lúc 17:40",
-    title: "📌 Lịch nghỉ lễ tháng này",
-    body: "Team sẽ nghỉ 2 ngày cuối tuần tới. Mọi task deadline vui lòng hoàn tất trước thứ Sáu.",
-    pinned: true,
-    everyone: true,
-  },
-  {
-    id: 2,
-    author: "MinhDev",
-    color: "text-dc-name-purple",
-    avatar: "oklch(0.5 0.16 290)",
-    time: "Hôm nay lúc 08:05",
-    title: "🚀 Release v2.1 lên staging",
-    body: "Bản build mới đã lên staging, mọi người test giúp phần đăng nhập và thanh toán nhé.",
-  },
-];
-
 function AnnouncementsPage() {
-  const [items, setItems] = useState<Announcement[]>(seed);
+  const items = useSyncExternalStore(
+    announcementsStore.subscribe,
+    announcementsStore.getItems,
+    announcementsStore.getItems,
+  );
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [pinned, setPinned] = useState(false);
   const [everyone, setEveryone] = useState(true);
   const bottomRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    announcementsStore.hydrate();
+  }, []);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -87,23 +61,20 @@ function AnnouncementsPage() {
   const publish = () => {
     const text = body.trim();
     if (!text) return;
-    setItems((prev) => [
-      ...prev,
-      {
-        id: Date.now(),
-        author: "DatPham",
-        color: "text-dc-name-purple",
-        avatar: "oklch(0.5 0.13 320)",
-        time: `Hôm nay lúc ${new Date().toLocaleTimeString("vi-VN", {
-          hour: "2-digit",
-          minute: "2-digit",
-        })}`,
-        title: title.trim() || "📢 Thông báo mới",
-        body: text,
-        pinned,
-        everyone,
-      },
-    ]);
+    announcementsStore.addItem({
+      id: Date.now(),
+      author: "DatPham",
+      color: "text-dc-name-purple",
+      avatar: "oklch(0.5 0.13 320)",
+      time: `Hôm nay lúc ${new Date().toLocaleTimeString("vi-VN", {
+        hour: "2-digit",
+        minute: "2-digit",
+      })}`,
+      title: title.trim() || "📢 Thông báo mới",
+      body: text,
+      pinned,
+      everyone,
+    });
     setTitle("");
     setBody("");
     setPinned(false);
