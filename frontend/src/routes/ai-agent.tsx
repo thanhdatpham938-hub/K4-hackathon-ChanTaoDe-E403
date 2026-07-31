@@ -58,17 +58,32 @@ const seed: Turn[] = [
   },
 ];
 
-function reply(input: string) {
-  const t = input.toLowerCase();
-  if (t.startsWith("/summary"))
-    return "📣 Tổng hợp hôm nay:\n• Họp sprint 10:00 AM\n• LinhDesign upload UI_Design_v2.fig\n• TrungPM cập nhật tiến độ dự án Alpha";
-  if (t.startsWith("/tasks"))
-    return "✅ Task đang mở:\n1. Fix bug đăng nhập (KienDev)\n2. Hoàn thiện màn thanh toán (MinhDev)\n3. Viết tài liệu API (MaiWriter)";
-  if (t.startsWith("/standup"))
-    return "📝 Bản nháp standup:\n• Hôm qua: hoàn tất review UI v2\n• Hôm nay: ghép API thanh toán\n• Vướng mắc: chờ key sandbox";
-  if (t.startsWith("/remind"))
-    return "⏰ Đã đặt nhắc: họp sprint lúc 10:00 AM, mình sẽ ping bạn trước 10 phút.";
-  return `Mình đã ghi nhận: “${input}”. Đây là bản mô phỏng nên câu trả lời chỉ mang tính minh hoạ — bạn thử các lệnh /summary, /tasks, /standup, /remind nhé.`;
+async function reply(input: string) {
+  try {
+    const res = await fetch("http://localhost:8000/api/chat", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ message: input, channel_id: "ai-agent" }),
+    });
+    if (!res.ok) {
+      console.error("API error:", res.statusText);
+      return "Xin lỗi, đã xảy ra lỗi kết nối với máy chủ AI.";
+    }
+    const data = await res.json();
+    let text = data.answer;
+    
+    // Nối thêm thông tin source nếu có
+    if (data.sources && data.sources.length > 0) {
+      text += `\n\n*Nguồn tham khảo:* ${data.sources.join(", ")}`;
+    }
+    
+    return text;
+  } catch (error) {
+    console.error("Fetch error:", error);
+    return "Xin lỗi, không thể kết nối tới máy chủ AI Agent.";
+  }
 }
 
 function AiAgentPage() {
@@ -89,9 +104,10 @@ function AiAgentPage() {
     setDraft("");
     setTyping(true);
     inputRef.current?.focus();
-    setTimeout(() => {
+    setTimeout(async () => {
+      const responseText = await reply(text);
       setTyping(false);
-      setTurns((t) => [...t, { id: Date.now() + 1, role: "bot", time: now(), text: reply(text) }]);
+      setTurns((t) => [...t, { id: Date.now() + 1, role: "bot", time: now(), text: responseText }]);
     }, 700);
   };
 
