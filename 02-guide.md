@@ -63,7 +63,7 @@ Hướng (A/B/C) · job executor · pain một câu (ai-đang làm gì-vướng 
 ## 2.2 Nghiên cứu giải pháp tương tự *(express — chia người, 15'/người)*
 
 Mỗi thành viên dùng thử 1 sản phẩm gần giống (ChatGPT study mode · Khanmigo · NotebookLM · Duolingo · Quizlet AI...) và trả lời đúng 4 câu: ① họ giải job này bằng flow nào? ② một điều đáng học (quan sát cụ thể — "NotebookLM luôn cite nguồn cạnh câu trả lời", không phải "giao diện đẹp")? ③ một điều đáng né? ④ mình sẽ khác gì ở lát cắt này? → gom vào spec §3.
-
+    
 ## 2.3 Chọn mức automation theo cost-of-error
 
 | Mức | Khi nào đúng | Ví dụ trong khoá |

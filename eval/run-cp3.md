@@ -1,4 +1,4 @@
-# Kết quả chạy thử — Lượt CP3
+d# Kết quả chạy thử — Lượt CP3
 
 > Điền file này **sau khi** đã chốt mục "Quality bar" bên dưới — không đổi bar sau khi thấy kết quả. Ghi số thật kể cả khi thấp; kết quả thấp nhưng phân tích được nguyên nhân vẫn tính đủ điểm, sửa số liệu thì không.
 
