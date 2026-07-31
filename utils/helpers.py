@@ -7,6 +7,56 @@ Cách sử dụng:
     from utils.helpers import truncate_text, format_sources
 """
 
+from datetime import datetime, timedelta, timezone
+
+# Việt Nam là UTC+7 và không có DST, nên offset cố định là chính xác —
+# không cần zoneinfo/tzdata (vốn hay thiếu trên Windows).
+_VN_TIMEZONE = timezone(timedelta(hours=7))
+
+
+def format_timestamp(raw: str) -> str:
+    """
+    Đổi timestamp ISO của Discord sang dạng người Việt đọc được.
+
+    Discord trả timestamp UTC kèm micro giây, rất khó đọc khi trích nguồn:
+        "2026-07-31T03:02:55.365000+00:00"  →  "10:02 31/07/2026"
+
+    Args:
+        raw: Chuỗi timestamp dạng ISO.
+
+    Returns:
+        Chuỗi "HH:MM DD/MM/YYYY" theo giờ Việt Nam, hoặc trả nguyên đầu vào
+        nếu không parse được (không nuốt dữ liệu của người dùng).
+    """
+    if not raw:
+        return ""
+    try:
+        parsed = datetime.fromisoformat(raw)
+    except ValueError:
+        return raw
+
+    # Chỉ đổi múi giờ khi biết chắc múi giờ gốc; timestamp naive thì giữ nguyên
+    # thay vì đoán bừa rồi hiển thị sai giờ.
+    if parsed.tzinfo is not None:
+        parsed = parsed.astimezone(_VN_TIMEZONE)
+    return parsed.strftime("%H:%M %d/%m/%Y")
+
+
+def format_message_header(channel: str, author: str, timestamp: str) -> str:
+    """
+    Dòng tiêu đề của một tin nhắn khi trích dẫn làm nguồn.
+
+    Dùng chung cho MessageSearchTool và KeywordSearchTool để nguồn hiển thị
+    nhất quán — đây cũng là định dạng mà LLM chép lại vào phần "Nguồn:".
+
+    Ví dụ:
+        >>> format_message_header("thong-bao-chinh-thuc", "Nguyễn Hải Yến",
+        ...                       "2026-07-31T03:02:55.365000+00:00")
+        '[#thong-bao-chinh-thuc · Nguyễn Hải Yến · 10:02 31/07/2026]'
+    """
+    parts = [f"#{channel}" if channel else "", author, format_timestamp(timestamp)]
+    return "[" + " · ".join(part for part in parts if part) + "]"
+
 
 def truncate_text(text: str, max_length: int = 100, suffix: str = "...") -> str:
     """

@@ -13,6 +13,7 @@ Cách dùng:
 
 from config.settings import TOP_K_RESULTS
 from tools.base import BaseTool, ToolResult
+from utils.helpers import format_message_header, format_timestamp
 from utils.logger import setup_logger
 
 logger = setup_logger(__name__)
@@ -37,7 +38,15 @@ class KeywordSearchTool(BaseTool):
         content = "\n\n".join(self._format_row(row) for row in rows)
         sources = []
         for row in rows:
-            label = f"#{row.get('channel', '')} — {row.get('author', '')}".strip(" —")
+            label = " · ".join(
+                part
+                for part in (
+                    f"#{row.get('channel', '')}" if row.get("channel") else "",
+                    row.get("author", ""),
+                    format_timestamp(row.get("timestamp", "")),
+                )
+                if part
+            )
             if label and label not in sources:
                 sources.append(label)
 
@@ -46,5 +55,9 @@ class KeywordSearchTool(BaseTool):
 
     @staticmethod
     def _format_row(row: dict) -> str:
-        header = f"[#{row.get('channel', '')} | {row.get('author', '')} | {row.get('timestamp', '')}]"
+        header = format_message_header(
+            row.get("channel", ""),
+            row.get("author", ""),
+            row.get("timestamp", ""),
+        )
         return f"{header}\n{row.get('content', '')}".strip()

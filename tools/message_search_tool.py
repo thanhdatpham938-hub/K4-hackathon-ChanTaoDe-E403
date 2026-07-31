@@ -16,6 +16,7 @@ Cách dùng:
 
 from config.settings import TOP_K_RESULTS
 from tools.base import BaseTool, ToolResult
+from utils.helpers import format_message_header, format_timestamp
 from utils.logger import setup_logger
 
 logger = setup_logger(__name__)
@@ -41,9 +42,15 @@ class MessageSearchTool(BaseTool):
         sources = []
         for hit in hits:
             metadata = hit.get("metadata") or {}
-            channel = metadata.get("channel", "")
-            author = metadata.get("author", "")
-            label = f"#{channel} — {author}".strip(" —")
+            label = " · ".join(
+                part
+                for part in (
+                    f"#{metadata.get('channel', '')}" if metadata.get("channel") else "",
+                    metadata.get("author", ""),
+                    format_timestamp(metadata.get("timestamp", "")),
+                )
+                if part
+            )
             if label and label not in sources:
                 sources.append(label)
 
@@ -59,8 +66,9 @@ class MessageSearchTool(BaseTool):
     @staticmethod
     def _format_hit(hit: dict) -> str:
         metadata = hit.get("metadata") or {}
-        channel = metadata.get("channel", "")
-        author = metadata.get("author", "")
-        timestamp = metadata.get("timestamp", "")
-        header = f"[#{channel} | {author} | {timestamp}]"
+        header = format_message_header(
+            metadata.get("channel", ""),
+            metadata.get("author", ""),
+            metadata.get("timestamp", ""),
+        )
         return f"{header}\n{hit.get('text', '')}".strip()
